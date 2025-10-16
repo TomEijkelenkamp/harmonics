@@ -1,0 +1,217 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Harmonic Curve — Export Matches Preview (Canva‑safe)</title>
+  <style>
+    :root { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans"; }
+    body { margin: 22px; color: #0f172a; background: #fafafa; }
+    .panel { display: grid; grid-template-columns: repeat(6, minmax(220px, 1fr)); gap: 14px; align-items: end; }
+    .card { background:white; border: 1px solid #e5e7eb; border-radius: 14px; padding: 12px 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    .card h4 { margin: 0 0 8px 0; font-size: 13px; color:#475569; font-weight:600; letter-spacing:.02em; }
+    .dual { display:grid; grid-template-columns: 1fr 95px; gap: 10px; align-items:center; }
+    .muted { color:#6b7280; font-size:12px; }
+    input[type="number"] { width: 100%; padding: 7px 8px; font-size:14px; border:1px solid #d1d5db; border-radius:10px; background:#fff; }
+    input[type="number"]:focus, input[type="text"]:focus { outline: none; border-color:#2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+    input[type="range"] { width: 100%; }
+    #stageWrap {
+      border: 1px dashed #e5e7eb; border-radius: 16px; overflow:hidden; margin-top:16px;
+      background:
+      linear-gradient(45deg, #f3f4f6 25%, transparent 25%) -10px 0/20px 20px,
+      linear-gradient(45deg, transparent 75%, #f3f4f6 75%) -10px 0/20px 20px,
+      linear-gradient(45deg, transparent 75%, #f3f4f6 75%) 0px 0/20px 20px,
+      linear-gradient(45deg, #f3f4f6 25%, transparent 25%) 0px 0/20px 20px;
+      background-color: #fff;
+    }
+    button { border-radius: 10px; padding: 10px 14px; border: 1px solid #cbd5e1; background: #f8fafc; cursor: pointer; font-weight:600; }
+    button:hover { background: #eef2ff; }
+    .toolbar { display:flex; align-items:center; gap:12px; margin-top:12px; }
+    .chip { display:inline-flex; align-items:center; gap:8px; border:1px solid #e5e7eb; background:white; padding:6px 10px; border-radius:9999px; }
+  </style>
+</head>
+<body>
+  <h2 style="margin:0 0 10px 0;">Harmonic Curve — Export Matches Preview (Canva‑safe)</h2>
+
+  <div class="panel">
+    <div class="card">
+      <h4>Amplitude (px)</h4>
+      <div class="dual">
+        <input id="ampRange" type="range" min="1" max="400" step="1" value="120">
+        <input id="ampNum" type="number" min="1" max="400" step="1" value="120">
+      </div>
+    </div>
+
+    <div class="card">
+      <h4>Frequency (Hz)</h4>
+      <div class="dual">
+        <input id="freqRange" type="range" min="0.01" max="200" step="0.01" value="36">
+        <input id="freqNum" type="number" min="0.01" max="200" step="0.01" value="36">
+      </div>
+    </div>
+
+    <div class="card">
+      <h4>Time Start</h4>
+      <div class="dual">
+        <input id="tminRange" type="range" min="-100" max="100" step="0.1" value="0">
+        <input id="tminNum" type="number" min="-100" max="100" step="0.1" value="0">
+      </div>
+    </div>
+
+    <div class="card">
+      <h4>Time End</h4>
+      <div class="dual">
+        <input id="tmaxRange" type="range" min="-100" max="200" step="0.1" value="10">
+        <input id="tmaxNum" type="number" min="-100" max="200" step="0.1" value="10">
+      </div>
+    </div>
+
+    <div class="card">
+      <h4>Line Width</h4>
+      <div class="dual">
+        <input id="lwRange" type="range" min="0.1" max="16" step="0.1" value="1.6">
+        <input id="lwNum" type="number" min="0.1" max="16" step="0.1" value="1.6">
+      </div>
+    </div>
+
+    <div class="card">
+      <h4>Color</h4>
+      <div>
+        <input id="colorNative" type="color" value="#1a73e8" style="width:100%; height:42px; padding:0; border:0;">
+        <div class="muted" style="margin-top:6px;">Use picker or type HEX: <input id="hex" type="text" value="#1a73e8" style="width:120px; padding:6px 8px; border:1px solid #d1d5db; border-radius:10px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <span class="chip"><strong>Interval length:</strong> <span id="interval" class="muted">10.00</span></span>
+    <button id="reset">Center vertically</button>
+    <button id="export">Download SVG (transparent, Canva‑safe, exact match)</button>
+    <span class="muted">Canvas: <span id="sizev">900 × 400</span> px</span>
+  </div>
+
+  <div id="stageWrap">
+    <svg id="stage" width="900" height="400" viewBox="0 0 900 400" xmlns="http://www.w3.org/2000/svg">
+      <path id="wave" d="" fill="none" stroke="#1a73e8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+    </svg>
+  </div>
+
+<script>
+const $ = sel => document.getElementById(sel);
+
+const inputs = {
+  ampRange: $('ampRange'), ampNum: $('ampNum'),
+  freqRange: $('freqRange'), freqNum: $('freqNum'),
+  tminRange: $('tminRange'), tminNum: $('tminNum'),
+  tmaxRange: $('tmaxRange'), tmaxNum: $('tmaxNum'),
+  lwRange: $('lwRange'), lwNum: $('lwNum'),
+  colorNative: $('colorNative'), hex: $('hex'),
+  stage: $('stage'), wave: $('wave'),
+  interval: $('interval'), sizev: $('sizev')
+};
+
+function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+function syncPair(rangeEl, numEl, min, max, step){
+  const toNum = () => { numEl.value = clamp(parseFloat(rangeEl.value), min, max).toFixed(step < 1 ? (String(step).split('.')[1]||'').length : 0); };
+  const toRange = () => { rangeEl.value = clamp(parseFloat(numEl.value), min, max); };
+  rangeEl.addEventListener('input', () => { toNum(); render(); });
+  numEl.addEventListener('input', () => { toRange(); render(); });
+  toNum();
+}
+
+syncPair(inputs.ampRange, inputs.ampNum, 1, 400, 1);
+syncPair(inputs.freqRange, inputs.freqNum, 0.01, 200, 0.01);
+syncPair(inputs.tminRange, inputs.tminNum, -100, 100, 0.1);
+syncPair(inputs.tmaxRange, inputs.tmaxNum, -100, 200, 0.1);
+syncPair(inputs.lwRange, inputs.lwNum, 0.1, 16, 0.1);
+
+// Color handling (picker + hex)
+function setColor(hex) {
+  if (!/^#([0-9a-fA-F]{6})$/.test(hex)) return;
+  inputs.hex.value = hex.toLowerCase();
+  inputs.colorNative.value = hex.toLowerCase();
+  inputs.wave.setAttribute('stroke', hex);
+}
+inputs.colorNative.addEventListener('input', () => setColor(inputs.colorNative.value));
+inputs.hex.addEventListener('input', () => {
+  let val = inputs.hex.value.trim();
+  if (/^#?[0-9a-fA-F]{6}$/.test(val)) { if (val[0] !== '#') val = '#' + val; setColor(val); }
+});
+
+$('reset').addEventListener('click', () => {
+  const H = inputs.stage.viewBox.baseVal.height;
+  inputs.ampRange.value = inputs.ampNum.value = Math.max(1, Math.floor(0.4*H));
+  render();
+});
+
+// === Export that matches preview ===
+// We *do not* recompute the curve. We convert the live path "d" into a polyline with the same points.
+$('export').addEventListener('click', () => {
+  const W = inputs.stage.getAttribute('width');
+  const H = inputs.stage.getAttribute('height');
+  const vb = inputs.stage.getAttribute('viewBox');
+  const stroke = inputs.wave.getAttribute('stroke');
+  const strokeWidth = inputs.wave.getAttribute('stroke-width');
+  const d = inputs.wave.getAttribute('d') || '';
+
+  // Parse "d": expect "M x,y L x,y L x,y ..." — extract numbers as-is to keep exact preview.
+  const pts = [];
+  d.replace(/[ML]\s*([-\d.]+),([-\d.]+)/g, (_, x, y) => { pts.push(`${x},${y}`); return ''; });
+
+  // Fallback: if nothing parsed, bail to simple path
+  let inner;
+  if (pts.length > 0) {
+    // Use polyline for Canva compatibility
+    inner = `<polyline points="${pts.join(' ')}" fill="none" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  } else {
+    inner = `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+
+  const svg =
+    '<?xml version="1.0" encoding="UTF-8"?>' +
+    `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${W}" height="${H}" viewBox="${vb}">` +
+    inner +
+    '</svg>';
+
+  const blob = new Blob([svg], {type: 'image/svg+xml;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'harmonic_curve_exact_canva.svg';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+function render(){
+  const W = inputs.stage.viewBox.baseVal.width;
+  const H = inputs.stage.viewBox.baseVal.height;
+  const mid = H/2;
+  const A = parseFloat(inputs.ampNum.value);
+  const f = parseFloat(inputs.freqNum.value);
+  const t0 = parseFloat(inputs.tminNum.value);
+  const t1 = parseFloat(inputs.tmaxNum.value);
+  const lw = parseFloat(inputs.lwNum.value);
+  const N = 3000; // Preview resolution
+
+  if (t1 <= t0) { inputs.interval.textContent = '—'; return; }
+  inputs.interval.textContent = (t1 - t0).toFixed(2);
+
+  let d = '';
+  for (let i=0;i<N;i++){
+    const t = t0 + (t1 - t0) * i/(N-1);
+    const x = (W-1) * i/(N-1);
+    const y = mid - A * Math.sin(2*Math.PI*f*t);
+    d += (i===0 ? 'M':' L') + x.toFixed(2) + ',' + y.toFixed(2);
+  }
+  inputs.wave.setAttribute('d', d);
+  inputs.wave.setAttribute('stroke-width', lw);
+  inputs.sizev.textContent = inputs.stage.getAttribute('width') + ' × ' + inputs.stage.getAttribute('height');
+}
+
+// init
+setColor('#1a73e8');
+render();
+</script>
+</body>
+</html>
